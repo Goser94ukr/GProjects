@@ -29,6 +29,7 @@ const HOUSE_ROWS: Array[String] = [
 const ALL := {
 	"village": {
 		"name": "Селище біля замку",
+		"music": "village",
 		"ground": ".",
 		"backdrop": "battle_field",
 		"enemies": ["chick", "mole"],
@@ -64,6 +65,7 @@ const ALL := {
 	},
 	"castle": {
 		"name": "Тронна зала",
+		"music": "castle",
 		"ground": "f",
 		"exits": {Vector2i(9, 14): ["village", Vector2i(9, 6)]},
 		"rows": [
@@ -86,24 +88,28 @@ const ALL := {
 	},
 	"house_west": {
 		"name": "Будинок",
+		"music": "village",
 		"ground": "o",
 		"exits": {Vector2i(5, 7): ["village", Vector2i(3, 10)]},
 		"rows": HOUSE_ROWS,
 	},
 	"house_east": {
 		"name": "Будинок",
+		"music": "village",
 		"ground": "o",
 		"exits": {Vector2i(5, 7): ["village", Vector2i(16, 10)]},
 		"rows": HOUSE_ROWS,
 	},
 	"house_south": {
 		"name": "Будинок",
+		"music": "village",
 		"ground": "o",
 		"exits": {Vector2i(5, 7): ["village", Vector2i(3, 16)]},
 		"rows": HOUSE_ROWS,
 	},
 	"desert": {
 		"name": "Пустеля обелісків",
+		"music": "desert",
 		"ground": "a",
 		"backdrop": "battle_desert",
 		"enemies": ["mole", "stag"],
@@ -134,6 +140,7 @@ const ALL := {
 	},
 	"cave": {
 		"name": "Кришталева печера",
+		"music": "cave",
 		"ground": ":",
 		"backdrop": "battle_cave",
 		"enemies": ["mole", "stag", "toad"],

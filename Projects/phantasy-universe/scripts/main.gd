@@ -15,6 +15,7 @@ var _steps_since_battle := 0
 @onready var status: Label = $Hud/Status
 @onready var touch_pad: CanvasLayer = $TouchPad
 @onready var battle: Battle = $Battle
+@onready var music: Music = $Music
 @onready var fade: ColorRect = $Fade/Black
 
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 	player.world = world
 	player.stepped.connect(_on_player_stepped)
 	battle.finished.connect(_on_battle_finished)
+	battle.won.connect(_on_battle_won)
 	get_viewport().size_changed.connect(_fit_camera)
 	go_to(Maps.START_MAP, Maps.START_CELL)
 
@@ -37,6 +39,7 @@ func go_to(map_id: String, cell: Vector2i) -> void:
 	_fit_camera()
 	_steps_since_battle = 0
 	_update_status(world.map.name)
+	music.play_track(world.map.music)
 
 
 ## Камера не виходить за карту, а локацію, меншу за екран, ставить по центру.
@@ -75,7 +78,12 @@ func start_battle() -> void:
 	_steps_since_battle = 0
 	player.active = false
 	touch_pad.hide()
+	music.play_track("battle", false, true)
 	battle.start(hero, world.map.enemies, world.map.backdrop)
+
+
+func _on_battle_won() -> void:
+	music.play_fanfare("victory", world.map.music)
 
 
 func _on_battle_finished(outcome: Battle.Outcome) -> void:
@@ -85,6 +93,7 @@ func _on_battle_finished(outcome: Battle.Outcome) -> void:
 		_update_status("Ти отямився в селищі.")
 	else:
 		_update_status()
+		music.play_track(world.map.music, true)
 	touch_pad.show()
 	player.active = true
 

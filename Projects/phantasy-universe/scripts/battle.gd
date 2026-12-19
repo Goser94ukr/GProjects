@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Покроковий бій один на один.
 
 signal finished(outcome: Outcome)
+## Ворога переможено, але екран бою ще показує нагороду.
+signal won
 
 enum Outcome { WON, LOST, FLED }
 
@@ -101,6 +103,7 @@ func _enemy_turn() -> void:
 
 
 func _win() -> void:
+	won.emit()
 	_view.hide()
 	var leveled := hero.gain_exp(enemy.exp)
 	_message.text = "Перемога! Досвід: +%d." % enemy.exp

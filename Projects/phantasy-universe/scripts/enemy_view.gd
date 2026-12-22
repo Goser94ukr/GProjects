@@ -1,29 +1,66 @@
 class_name EnemyView
 extends Control
-## Показує ворога: спрайт із двох кадрів поруч, а якщо його немає — кольорову кулю.
+## Показує ворога. Три способи, від найкращого:
+##   аркуш мутантів (ряд на ворога: очікування, атака, шкода),
+##   старий спрайт із двох кадрів поруч,
+##   кольорова куля, якщо картинки немає.
 
 const SPRITE_SCALE := 2
 const FRAME_TIME := 0.45
+const SHEET_FRAME := Vector2(320, 320)
 
 var _color := Color.WHITE
 var _sprite: Texture2D
+var _sheet: Texture2D
+var _row := 0
+var _height := 140.0
+var _pose := 0
 var _time := 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func show_enemy(enemy: Dictionary) -> void:
 	_color = enemy.color
-	_sprite = Art.texture("enemy_" + enemy.id)
+	_sheet = Art.texture(enemy.sheet) if enemy.has("sheet") else null
+	_sprite = null if _sheet else Art.texture("enemy_" + enemy.id)
+	_row = enemy.get("row", 0)
+	_height = enemy.get("height", 140.0)
+	_pose = 0
+	# Старі спрайти піксельні, нові — деталізовані.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if _sheet else CanvasItem.TEXTURE_FILTER_NEAREST
 	show()
 	queue_redraw()
 
 
+## Поза на якийсь час: 1 — атака, 2 — шкода.
+func pose(index: int, seconds := 0.45) -> void:
+	_pose = index
+	await get_tree().create_timer(seconds).timeout
+	if _pose == index:
+		_pose = 0
+
+
 func _process(delta: float) -> void:
-	if _sprite and is_visible_in_tree():
+	if is_visible_in_tree():
 		_time += delta
 		queue_redraw()
 
 
 func _draw() -> void:
+	if _sheet:
+		var shown := SHEET_FRAME * (_height / SHEET_FRAME.y)
+		var bob := sin(_time * 2.0) * 2.0 if _pose == 0 else 0.0
+		var lunge := 10.0 if _pose == 1 else 0.0
+		var at := Vector2(-shown.x / 2, size.y - shown.y - 4 + bob + lunge)
+		# На аркуші мутанти дивляться праворуч, а героїня стоїть ліворуч: віддзеркалюємо,
+		# і атака тепер летить у бік героїні.
+		draw_set_transform(Vector2(size.x / 2 - lunge, 0), 0.0, Vector2(-1, 1))
+		draw_texture_rect_region(_sheet, Rect2(at, shown), Rect2(Vector2(_pose, _row) * SHEET_FRAME, SHEET_FRAME))
+		draw_set_transform(Vector2.ZERO)
+		return
 	if _sprite:
 		var frame_size := _sprite.get_size() / Vector2(2, 1)
 		var frame := int(_time / FRAME_TIME) % 2

@@ -31,6 +31,7 @@ func _ready() -> void:
 	battle.won.connect(_on_battle_won)
 	get_viewport().size_changed.connect(_fit_camera)
 	go_to(Maps.START_MAP, Maps.START_CELL)
+	_update_status(Maps.INTRO)
 
 
 func go_to(map_id: String, cell: Vector2i) -> void:
@@ -57,9 +58,11 @@ func _on_player_stepped(cell: Vector2i) -> void:
 	if cell in world.map.exits:
 		var exit: Array = world.map.exits[cell]
 		_travel(exit[0], exit[1])
-	elif world.tile_at(cell) == "H":
+	elif world.tile_at(cell) in ["H", "+"]:
 		hero.restore()
-		_update_status("Джерело відновило сили!")
+		_update_status("Сили відновлено!")
+	elif cell in world.map.get("notes", {}):
+		_update_status(world.map.notes[cell])
 	elif world.has_encounters(cell):
 		_steps_since_battle += 1
 		if _steps_since_battle > SAFE_STEPS and randf() < ENCOUNTER_CHANCE:
@@ -89,8 +92,8 @@ func _on_battle_won() -> void:
 func _on_battle_finished(outcome: Battle.Outcome) -> void:
 	if outcome == Battle.Outcome.LOST:
 		hero.restore()
-		go_to(Maps.START_MAP, Maps.START_CELL)
-		_update_status("Ти отямився в селищі.")
+		go_to(Maps.RESPAWN_MAP, Maps.RESPAWN_CELL)
+		_update_status("Олівія отямилася на Базі.")
 	else:
 		_update_status()
 		music.play_track(world.map.music, true)

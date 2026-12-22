@@ -2,7 +2,7 @@ class_name Hero
 extends RefCounted
 ## Характеристики героя та їх ріст.
 
-var name := "Арін"
+var name := "Олівія"
 var level := 1
 var experience := 0
 var max_hp := 30

@@ -5,7 +5,9 @@ extends Node2D
 signal stepped(cell: Vector2i)
 
 const SPEED := 130.0
-const FEET_Y := 28.0
+const FEET_Y := 30.0
+## Висота кадру на екрані. Аркуш деталізований, тож зменшуємо його зі згладжуванням.
+const SHOWN_HEIGHT := 60.0
 const ROWS := {Vector2i.DOWN: 0, Vector2i.UP: 1, Vector2i.RIGHT: 2, Vector2i.LEFT: 3}
 
 var world: World
@@ -13,9 +15,13 @@ var cell := Vector2i.ZERO
 var facing := Vector2i.DOWN
 var active := true
 var _moving := false
-var _sprite := Art.texture("hero")
+var _sprite := Art.texture("olivia_map")
 # Аркуш: 3 кадри на 4 напрямки, розмір кадру може бути будь-яким.
 var _frame_size := _sprite.get_size() / Vector2(3, 4)
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func place(at: Vector2i) -> void:
@@ -66,7 +72,7 @@ func _draw() -> void:
 		var left := position.distance_to(Vector2(cell * World.TILE)) / World.TILE
 		if left > 0.5:
 			frame = 1 + posmod(cell.x + cell.y, 2)
-	var size := _frame_size * World.TILE / World.ART
+	var size := _frame_size * (SHOWN_HEIGHT / _frame_size.y)
 	draw_texture_rect_region(
 		_sprite,
 		Rect2(Vector2((World.TILE - size.x) / 2, FEET_Y - size.y), size),

@@ -15,6 +15,10 @@ const ENEMIES := {
 	"mole": {"name": "Печерник", "hp": 18, "attack": 7, "defence": 3, "exp": 6, "color": Color("5f7396")},
 	"stag": {"name": "Рогач", "hp": 26, "attack": 9, "defence": 3, "exp": 11, "color": Color("a8562f")},
 	"toad": {"name": "Жаба-дракон", "hp": 36, "attack": 10, "defence": 4, "exp": 18, "color": Color("9a6fd0")},
+	# Мутанти Матки, аркуш assets/mutants.png.
+	"crawler": {"name": "Повзун", "hp": 16, "attack": 7, "defence": 2, "exp": 6, "color": Color("c8a890"), "sheet": "mutants", "row": 0, "height": 150.0},
+	"flyer": {"name": "Крилань", "hp": 14, "attack": 8, "defence": 1, "exp": 7, "color": Color("c8a890"), "sheet": "mutants", "row": 1, "height": 165.0},
+	"brute": {"name": "Брут", "hp": 40, "attack": 11, "defence": 4, "exp": 22, "color": Color("c8a890"), "sheet": "mutants", "row": 2, "height": 185.0},
 }
 
 var hero: Hero
@@ -22,6 +26,7 @@ var enemy := {}
 var enemy_hp := 0
 var _guarding := false
 var _view: EnemyView
+var _hero_view: HeroView
 var _field := TextureRect.new()
 var _message: Label
 var _stats: Label
@@ -38,6 +43,7 @@ func start(with_hero: Hero, enemy_ids: Array, backdrop: String) -> void:
 	enemy = ENEMIES[id].merged({"id": id})
 	enemy_hp = enemy.hp
 	_view.show_enemy(enemy)
+	_hero_view.hold("idle")
 	_field.texture = Art.texture(backdrop)
 	show()
 	_message.text = "З'являється %s!" % enemy.name
@@ -46,6 +52,7 @@ func start(with_hero: Hero, enemy_ids: Array, backdrop: String) -> void:
 
 func _begin_turn() -> void:
 	_guarding = false
+	_hero_view.hold("idle")
 	_update_stats()
 	for button in _buttons:
 		button.disabled = false
@@ -59,17 +66,21 @@ func _act(action: String) -> void:
 		button.disabled = true
 	match action:
 		"attack":
+			await _hero_view.play("attack")
 			_hit_enemy("%s атакує" % hero.name, _damage(hero.attack, enemy.defence))
 		"fire":
 			hero.tp -= TECH_COST
+			await _hero_view.play("tech")
 			_hit_enemy("Вогняна техніка", _damage(hero.attack + 6, 0))
 		"heal":
 			hero.tp -= TECH_COST
+			await _hero_view.play("tech")
 			var healed := mini(15 + hero.level * 2, hero.max_hp - hero.hp)
 			hero.hp += healed
 			_message.text = "%s відновлює %d HP." % [hero.name, healed]
 		"guard":
 			_guarding = true
+			_hero_view.hold("guard")
 			_message.text = "%s захищається." % hero.name
 		"flee":
 			if randf() < 0.6:
@@ -83,10 +94,11 @@ func _act(action: String) -> void:
 	if enemy_hp <= 0:
 		await _win()
 		return
-	_enemy_turn()
+	await _enemy_turn()
 	_update_stats()
 	await _pause()
 	if hero.hp <= 0:
+		_hero_view.hold("down")
 		_message.text = "%s втрачає свідомість..." % hero.name
 		await _pause()
 		_end(Outcome.LOST)
@@ -95,16 +107,20 @@ func _act(action: String) -> void:
 
 
 func _enemy_turn() -> void:
+	_view.pose(1)
+	await get_tree().create_timer(0.25).timeout
 	var damage := _damage(enemy.attack, hero.defence)
 	if _guarding:
 		damage = maxi(1, damage / 2)
 	hero.hp = maxi(0, hero.hp - damage)
+	_hero_view.play("hurt")
 	_message.text = "%s б'є у відповідь: %d шкоди." % [enemy.name, damage]
 
 
 func _win() -> void:
 	won.emit()
 	_view.hide()
+	_hero_view.hold("victory")
 	var leveled := hero.gain_exp(enemy.exp)
 	_message.text = "Перемога! Досвід: +%d." % enemy.exp
 	if leveled:
@@ -124,6 +140,7 @@ func _hit_enemy(prefix: String, damage: int) -> void:
 	enemy_hp = maxi(0, enemy_hp - damage)
 	_message.text = "%s: %d шкоди." % [prefix, damage]
 	_view.flash()
+	_view.pose(2)
 
 
 func _damage(attack: int, defence: int) -> int:
@@ -165,12 +182,11 @@ func _build_ui() -> void:
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.add_child(_view)
 	column.add_child(stage)
-	var portrait := TextureRect.new()
-	portrait.texture = Art.texture("portrait_hero")
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP
-	portrait.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_END
-	stage.add_child(portrait)
+	# Героїня внизу ліворуч, спиною до гравця, як у Phantasy Star II.
+	_hero_view = HeroView.new()
+	_hero_view.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_hero_view.size_flags_vertical = Control.SIZE_SHRINK_END
+	stage.add_child(_hero_view)
 	_stats = _make_label(column, 14)
 
 	var row := HBoxContainer.new()

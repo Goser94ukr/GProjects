@@ -9,6 +9,8 @@ const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vect
 const ENCOUNTER_TILES := [",", "d", "x"]
 ## Сусіди, біля яких дорога не має трав'яної кромки.
 const ROAD_LIKE: Array[String] = ["_", "H", "#", "D", ""]
+## Клітинки на підлозі печери, які малюються окремо від тайлів.
+const CAVE_MARKS := ["M", "+"]
 ## Стовпці в tiles_places.png.
 const FLOORS := {
 	"f": [0, 1], "r": [2], "e": [2], "o": [5], ":": [7, 8], "u": [7],
@@ -63,7 +65,7 @@ func tile_at(cell: Vector2i) -> String:
 
 func is_walkable(cell: Vector2i) -> bool:
 	var tile := tile_at(cell)
-	return not (tile in ["", "T", "~", "#"] or tile in WALLS or tile in PROPS or tile in _buildings)
+	return not (tile in ["", "T", "~", "#", "M"] or tile in WALLS or tile in PROPS or tile in _buildings)
 
 
 func has_encounters(cell: Vector2i) -> bool:
@@ -100,6 +102,38 @@ func _draw_object(cell: Vector2i, tile: String) -> void:
 		draw_texture_rect_region(_tree, square, Rect2(0, 8, ART, ART))
 	elif tile in PROPS:
 		draw_texture_rect_region(_props, square, Rect2(PROPS[tile] * ART, ART, ART, ART))
+	elif tile == "+":
+		_draw_rest_point(at + Vector2(TILE, TILE) / 2.0)
+	elif tile == "M":
+		_draw_mother_crystal(at + Vector2(TILE / 2.0, TILE))
+
+
+## Тимчасова графіка, поки немає справжньої: світне коло точки відпочинку.
+func _draw_rest_point(center: Vector2) -> void:
+	var glow := 0.25 + 0.15 * _water_frame
+	draw_circle(center, TILE * 0.45, Color(0.3, 1.0, 0.7, glow))
+	draw_circle(center, TILE * 0.3, Color(0.4, 1.0, 0.8, 0.5), false, 2.0)
+	draw_circle(center, TILE * 0.1, Color(0.8, 1.0, 0.9))
+
+
+## Тимчасова графіка: великий кристал, що ледь світиться. base — середина низу клітинки.
+func _draw_mother_crystal(base: Vector2) -> void:
+	var glow := 0.18 + 0.1 * _water_frame
+	draw_circle(base + Vector2(0, -TILE), TILE * 1.4, Color(0.3, 0.9, 1.0, glow * 0.5))
+	draw_circle(base + Vector2(0, -TILE), TILE * 0.9, Color(0.4, 0.95, 1.0, glow))
+	var shards := [
+		[Vector2(-14, 0), Vector2(-20, -30), Vector2(-10, -44), Vector2(-4, -6)],
+		[Vector2(14, 0), Vector2(22, -26), Vector2(12, -38), Vector2(4, -6)],
+		[Vector2(-9, 0), Vector2(-11, -52), Vector2(0, -78), Vector2(11, -52), Vector2(9, 0)],
+	]
+	for points: Array in shards:
+		var polygon := PackedVector2Array()
+		for point: Vector2 in points:
+			polygon.append(base + point)
+		draw_colored_polygon(polygon, Color(0.35, 0.85, 0.95, 0.9))
+		polygon.append(polygon[0])
+		draw_polyline(polygon, Color(0.8, 1.0, 1.0), 1.5)
+	draw_line(base + Vector2(-2, -8), base + Vector2(0, -70), Color(1, 1, 1, 0.7), 2.0)
 
 
 func _draw_overlay() -> void:
@@ -117,7 +151,7 @@ func _draw_top(cell: Vector2i, tile: String) -> void:
 
 
 func _draw_ground(cell: Vector2i, tile: String) -> void:
-	if tile in PROPS or tile in _buildings or tile in ["#", "D", "T"]:
+	if tile in PROPS or tile in _buildings or tile in ["#", "D", "T"] or tile in CAVE_MARKS:
 		tile = map.ground
 	var variant := posmod(cell.x * 7 + cell.y * 13 + cell.x * cell.y, 11)
 	if tile in WALLS:

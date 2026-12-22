@@ -3,7 +3,7 @@ class_name Maps
 ##
 ## Надворі: T дерево, ~ вода, . трава, , висока трава*, _ дорога, H цілюще джерело
 ## Пустеля: a пісок, d дюни*, S скеля, y кактус, q камінь, i обеліск
-## Печера:  : підлога, x каміння*, R скеля, v кристали
+## Печера:  : підлога, x каміння*, R скеля, v кристали, M Материнський кристал, + точка відпочинку
 ## Замок:   f підлога, r килим, W стіна, p колона, k трон, l світильник
 ## Будинок: o підлога, B стіна, b ліжко, t стіл, s шафа, l світильник
 ## Будівлі (літера в лівому верхньому куті, решта місця — #):
@@ -11,8 +11,13 @@ class_name Maps
 ## Переходи: D двері будівлі, e поріг, u вихід із печери
 ## * тут трапляються вороги
 
-const START_MAP := "village"
-const START_CELL := Vector2i(9, 12)
+const START_MAP := "abyss"
+const START_CELL := Vector2i(9, 8)
+## Де Олівія отямлюється після поразки.
+const RESPAWN_MAP := "base"
+const RESPAWN_CELL := Vector2i(8, 5)
+## Перший напис на екрані.
+const INTRO := "Безодня. Тринадцятий ярус під колайдером «Ікар»."
 
 const HOUSE_ROWS: Array[String] = [
 	"BBBBBBBBBBB",
@@ -25,7 +30,7 @@ const HOUSE_ROWS: Array[String] = [
 	"BBBBBeBBBBB",
 ]
 
-## exits: клітинка -> [локація, клітинка появи]
+## exits: клітинка -> [локація, клітинка появи]; notes: клітинка -> напис, коли на неї стати
 const ALL := {
 	"village": {
 		"name": "Селище біля замку",
@@ -142,8 +147,8 @@ const ALL := {
 		"name": "Кришталева печера",
 		"music": "cave",
 		"ground": ":",
-		"backdrop": "battle_cave",
-		"enemies": ["mole", "stag", "toad"],
+		"backdrop": "battle_abyss",
+		"enemies": ["crawler", "flyer", "brute"],
 		"exits": {Vector2i(12, 17): ["desert", Vector2i(6, 16)]},
 		"rows": [
 			"RRRRRRRRRRRRRRRRRRRRRRRRRR",
@@ -164,6 +169,125 @@ const ALL := {
 			"RRR::xxxxR:::::RxxxxRRRRRR",
 			"RRRRRRRRRRR:::RRRRRRRRRRRR",
 			"RRRRRRRRRRRRuRRRRRRRRRRRRR",
+		],
+	},
+	# --- Акт 1. Підземна війна: старт у Безодні (13-й ярус) і нижні ярузи. ---
+	"abyss": {
+		"name": "Безодня",
+		"music": "cave",
+		"ground": ":",
+		"exits": {Vector2i(9, 0): ["roots", Vector2i(12, 11)]},
+		"notes": {
+			Vector2i(8, 6): "Материнський кристал. Серце планети ледь жевріє.",
+			Vector2i(7, 5): "Материнський кристал. Серце планети ледь жевріє.",
+			Vector2i(9, 5): "Материнський кристал. Серце планети ледь жевріє.",
+		},
+		"rows": [
+			"RRRRRRRRRuRRRRRRRRRR",
+			"RRRRRRRR:::RRRRRRRRR",
+			"RRRRRRR:::::RRRRRRRR",
+			"RRRRR:::::::::RRRRRR",
+			"RRRR:v:::::::v:RRRRR",
+			"RRR:::::M:::::::RRRR",
+			"RRR:::::::::::::RRRR",
+			"RRRv:::::::::::vRRRR",
+			"RRRR:::::::::::RRRRR",
+			"RRRRR:::::::::RRRRRR",
+			"RRRRRRR:::::RRRRRRRR",
+			"RRRRRRRRRRRRRRRRRRRR",
+		],
+	},
+	"roots": {
+		"name": "Корені Серця",
+		"music": "cave",
+		"ground": ":",
+		"backdrop": "battle_abyss",
+		"enemies": ["crawler", "crawler", "flyer"],
+		"exits": {
+			Vector2i(12, 12): ["abyss", Vector2i(9, 1)],
+			Vector2i(0, 5): ["base", Vector2i(16, 5)],
+			Vector2i(27, 5): ["cracks", Vector2i(1, 3)],
+		},
+		"rows": [
+			"RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+			"RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+			"RRRRxxxxRRRRRRRRRRRRxxxxRRRR",
+			"RRRxxxxxxxRRRRRRRRxxxxxxxRRR",
+			"RRxxvxxxxxxRRRRRxxxxRRxxxxRR",
+			"u::xxxxRRxxxxxxxRRRRRxxxx::u",
+			"RR:xxxxxxxxxxxRRRxxxxxxxxRRR",
+			"RRRxxxxRRRxxxxxxxxxxxxxxRRRR",
+			"RRRRxxRRRRRxxxRRRRRRxxxRRRRR",
+			"RRRRxxRRRRRR::RRRRRRRxxxRRRR",
+			"RRRRvxRRRRRR::RRRRRRRRxRRRRR",
+			"RRRRRRRRRRRR::RRRRRRRRRRRRRR",
+			"RRRRRRRRRRRRuRRRRRRRRRRRRRRR",
+		],
+	},
+	"base": {
+		"name": "База",
+		"music": "village",
+		"ground": ":",
+		"exits": {Vector2i(17, 5): ["roots", Vector2i(1, 5)]},
+		"rows": [
+			"RRRRRRRRRRRRRRRRRR",
+			"RRRRRRRRRRRRRRRRRR",
+			"RRbb:::s:::t:::lRR",
+			"RR::::::::::::::RR",
+			"RR::::::+:::::::RR",
+			"RR:::::::::::::::u",
+			"RR::::::::::::::RR",
+			"RRl::::::::::::lRR",
+			"RRRRRRRRRRRRRRRRRR",
+		],
+	},
+	"cracks": {
+		"name": "Тріщини",
+		"music": "cave",
+		"ground": ":",
+		"backdrop": "battle_abyss",
+		"enemies": ["crawler", "flyer", "flyer", "brute"],
+		"exits": {
+			Vector2i(0, 3): ["roots", Vector2i(26, 5)],
+			Vector2i(9, 1): ["hot_depths", Vector2i(12, 10)],
+		},
+		"rows": [
+			"RRRRRRRRRRRRRRRRRRRRRRRRRR",
+			"RRRRRRRRRuRRRRRRRRRRRRRRRR",
+			"RRRRRRRxxxxRRRRRRRxxxxxRRR",
+			"u::xxxxxxxxxxRRRRxxxxvxxRR",
+			"RRRRRxxxRRxxxxxxxxxRRxxxRR",
+			"RRRRRRxRRRRRxxRRRRRRRxxRRR",
+			"RRRRvxxxRRRRxxRRRRRRxxxRRR",
+			"RRRxxxxxxxxxxxxxxxxxxxRRRR",
+			"RRRRRRRRRRRRRRRRRRRRRRRRRR",
+		],
+	},
+	"hot_depths": {
+		"name": "Гарячі глибини",
+		"music": "cave",
+		"ground": ":",
+		"backdrop": "battle_abyss",
+		"enemies": ["flyer", "brute"],
+		"exits": {Vector2i(12, 11): ["cracks", Vector2i(9, 2)]},
+		"notes": {
+			Vector2i(11, 3): "Брама до Кузні магми. Без сили стихій її не відчинити.",
+			Vector2i(12, 3): "Брама до Кузні магми. Без сили стихій її не відчинити.",
+			Vector2i(13, 3): "Брама до Кузні магми. Без сили стихій її не відчинити.",
+		},
+		"rows": [
+			"RRRRRRRRRRRRRRRRRRRRRRRR",
+			"RRRRRRRRRRRG##RRRRRRRRRR",
+			"RRRRRRRRRRR###RRRRRRRRRR",
+			"RRRRRRRRRv:::::vRRRRRRRR",
+			"RRRRxxxRRRx:::xRRRxxxxRR",
+			"RRRxxxxxxxxxxxxxxxxxxxRR",
+			"RRxxvxxRRRxxxxRRRxxxvxRR",
+			"RRxxxxRRRRRxxxRRRRxxxxRR",
+			"RRRxxxxxRRRxxxRRRxxxRRRR",
+			"RRRRRxxxxxxxxxxxxxxRRRRR",
+			"RRRRRRRRRRR:::RRRRRRRRRR",
+			"RRRRRRRRRRRRuRRRRRRRRRRR",
 		],
 	},
 }
